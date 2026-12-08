@@ -15,8 +15,7 @@ WORKDIR $GOPATH/src/${PKG}
 RUN git fetch --all --tags --prune
 RUN git checkout tags/${TAG} -b ${TAG}
 COPY go-mod-overrides ./go-mod-overrides
-RUN go-mod-overrides.sh ./go-mod-overrides
-RUN go mod download
+RUN go-mod-replacer -local ./go-mod-overrides
 ARG TARGETARCH
 RUN xx-go --wrap && \
     go-build-static.sh -mod=vendor -tags osusergo,netgo -gcflags=-trimpath=${GOPATH}/src \
