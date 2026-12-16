@@ -4,7 +4,7 @@ This repo builds a hardened image for the Cilium `certgen` component that
 rke2 mirrors, from [github.com/cilium/certgen](https://github.com/cilium/certgen), packaged in a scratch image.
 
 Binaries are compiled against [`rancher/hardened-build-base`](https://github.com/rancher/image-build-base),
-which provides the latest supported Go toolchain (FIPS/BoringCrypto-enabled on amd64).
+using the Go native FIPS 140-3 cryptographic module snapshot `v1.26.0`. FIPS140=only mode is not supported, as CFSSL uses SHA-1 for key identifiers.
 
 ## Images produced
 
