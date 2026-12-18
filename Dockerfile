@@ -4,9 +4,8 @@ FROM --platform=$BUILDPLATFORM rancher/mirrored-tonistiigi-xx:1.6.1 AS xx
 
 FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS builder
 COPY --from=xx / /
-RUN apk add --no-cache file make git clang lld
+RUN apk add --no-cache file make git
 ARG TARGETPLATFORM
-RUN set -x && xx-apk --no-cache add musl-dev gcc lld
 
 ARG PKG=github.com/cilium/certgen
 ARG TAG
@@ -16,14 +15,11 @@ RUN git fetch --all --tags --prune
 RUN git checkout tags/${TAG} -b ${TAG}
 COPY go-mod-overrides ./go-mod-overrides
 RUN go-mod-replacer -local ./go-mod-overrides
-ARG TARGETARCH
 RUN xx-go --wrap && \
-    go-build-static.sh -mod=vendor -tags osusergo,netgo -gcflags=-trimpath=${GOPATH}/src \
+    GOFIPS140=v1.26.0 go-build-static.sh -mod=vendor -tags osusergo,netgo -gcflags=-trimpath=${GOPATH}/src \
         -o "/usr/local/bin/cilium-certgen" .
 RUN xx-verify --static /usr/local/bin/cilium-certgen
-RUN if [ "$(xx-info arch)" = "amd64" ]; then \
-        go-assert-boring.sh /usr/local/bin/cilium-certgen; \
-    fi
+RUN go-assert-fips.sh /usr/local/bin/cilium-certgen
 
 FROM scratch AS hardened-cilium-certgen
 COPY --from=builder /usr/local/bin/cilium-certgen /usr/bin/cilium-certgen
